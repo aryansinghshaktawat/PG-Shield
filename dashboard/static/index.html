@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PG-Shield | Zero-Trust Database Security Console</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #121721;
+      --surface-2: #18202d;
+      --border: #253042;
+      --text: #e6edf3;
+      --muted: #8b98a9;
+      --accent: #3b82f6;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      padding: 28px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .brand h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); background: #1e293b; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: #2563eb; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .card h2 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .metric { font-size: 1.15rem; font-weight: 700; font-family: var(--mono); }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 8px;
+      background: var(--green);
+    }
+    .dot.red { background: var(--red); }
+    .section { margin-bottom: 24px; }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .section-header h3 { font-size: 1.05rem; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: var(--mono);
+      margin-bottom: 4px;
+    }
+    .badge.vuln { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+    .badge.safe { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+    .badge.crit { background: rgba(245,158,11,0.16); color: var(--amber); border: 1px solid rgba(245,158,11,0.35); }
+    .detail { color: var(--muted); font-size: 0.8rem; font-family: var(--mono); word-break: break-word; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab { padding: 7px 14px; font-size: 0.82rem; border-radius: 6px; }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PG-Shield Security Command Console</h1>
+      <p>Zero-Trust Multi-Tenant Database Security, Dynamic Masking &amp; Automated Containment</p>
+    </div>
+    <div class="actions">
+      <button class="primary" id="runBtn" onclick="runSuite()">Run 5-Attack Comparison</button>
+      <button onclick="resetDemo()">Reset Demo State</button>
+      <button onclick="exportReport()">Export Evidence JSON</button>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <div class="card">
+      <h2>Baseline DB (Port 5433)</h2>
+      <div class="metric" id="st-insecure">Checking...</div>
+    </div>
+    <div class="card">
+      <h2>Hardened DB (Port 5434)</h2>
+      <div class="metric" id="st-hardened">Checking...</div>
+    </div>
+    <div class="card">
+      <h2>Recorded Containment Actions</h2>
+      <div class="metric" id="st-incidents">0</div>
+    </div>
+    <div class="card">
+      <h2>DAM Sentinel Alerts</h2>
+      <div class="metric" id="st-alerts">0</div>
+    </div>
+  </div>
+
+  <div class="card section">
+    <div class="section-header">
+      <h3>Before vs. After Security Verification Matrix</h3>
+      <span class="detail" id="last-run">Click "Run 5-Attack Comparison" to execute live tests</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 24%;">Attack Scenario</th>
+          <th style="width: 38%;">BEFORE: db-insecure (Baseline)</th>
+          <th style="width: 38%;">AFTER: db-hardened (PG-Shield)</th>
+        </tr>
+      </thead>
+      <tbody id="matrix-body">
+        <tr><td colspan="3" class="detail">Awaiting test execution...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-2 section">
+    <div class="card">
+      <div class="section-header">
+        <h3>Live Data Access &amp; Masking Inspector</h3>
+      </div>
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('masked', this)">Analyst (Masked View)</button>
+        <button class="tab" onclick="showTab('rls', this)">Tenant A (RLS Scoped)</button>
+        <button class="tab" onclick="showTab('enc', this)">Encrypted Storage</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="data-table"></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-header">
+        <h3>Real-Time DAM Sentinel Alerts &amp; Auto-Lockouts</h3>
+        <button onclick="loadIncidents()" style="padding:5px 10px;font-size:0.78rem;">Refresh</button>
+      </div>
+      <div style="overflow-x:auto; max-height: 360px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Role</th>
+              <th>Automated Action</th>
+            </tr>
+          </thead>
+          <tbody id="alerts-body">
+            <tr><td colspan="3" class="detail">No alerts recorded yet. Run the attack suite to trigger DAM containment.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let lastSuiteReport = null;
+    let inspectorCache = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3500);
+    }
+
+    async function loadHealth() {
+      const res = await fetch("/api/health");
+      const data = await res.json();
+      document.getElementById("st-insecure").innerHTML =
+        `<span class="dot ${data.db_insecure === 'ONLINE' ? '' : 'red'}"></span>${data.db_insecure}`;
+      document.getElementById("st-hardened").innerHTML =
+        `<span class="dot ${data.db_hardened === 'ONLINE' ? '' : 'red'}"></span>${data.db_hardened}`;
+    }
+
+    async function loadInspector() {
+      const res = await fetch("/api/inspect-data");
+      inspectorCache = await res.json();
+      renderInspector("masked");
+    }
+
+    function showTab(tab, btn) {
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderInspector(tab);
+    }
+
+    function renderInspector(tab) {
+      if (!inspectorCache) return;
+      const tbl = document.getElementById("data-table");
+      if (tab === "masked") {
+        tbl.innerHTML = `<thead><tr><th>Tenant</th><th>Name</th><th>Email</th><th>Phone</th><th>Gov ID</th></tr></thead><tbody>` +
+          inspectorCache.analyst_masked.map(r =>
+            `<tr><td>${r.tenant_id}</td><td>${r.full_name}</td><td>${r.email}</td><td>${r.phone}</td><td class="detail">${r.gov_id}</td></tr>`
+          ).join("") + `</tbody>`;
+      } else if (tab === "rls") {
+        tbl.innerHTML = `<thead><tr><th>ID</th><th>Tenant (RLS Enforced)</th><th>Full Name</th><th>Diagnosis</th></tr></thead><tbody>` +
+          inspectorCache.tenant_a_rls.map(r =>
+            `<tr><td>${r.id}</td><td><span class="badge safe">${r.tenant_id}</span></td><td>${r.full_name}</td><td>${r.diagnosis}</td></tr>`
+          ).join("") + `</tbody>`;
+      } else {
+        tbl.innerHTML = `<thead><tr><th>ID</th><th>Tenant</th><th>pgcrypto Ciphertext (Hex Preview)</th></tr></thead><tbody>` +
+          inspectorCache.storage_encrypted.map(r =>
+            `<tr><td>${r.id}</td><td>${r.tenant_id}</td><td class="detail">${r.gov_id_ciphertext_preview}</td></tr>`
+          ).join("") + `</tbody>`;
+      }
+    }
+
+    async function loadIncidents() {
+      const res = await fetch("/api/incidents");
+      const data = await res.json();
+      document.getElementById("st-incidents").textContent = data.incidents.length;
+      document.getElementById("st-alerts").textContent = data.alerts.length;
+
+      const tbody = document.getElementById("alerts-body");
+      if (!data.alerts.length && !data.incidents.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="detail">No alerts recorded yet. Run the attack suite to trigger DAM containment.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = data.alerts.map(a => `
+        <tr>
+          <td><span class="badge crit">${a.alert_type}</span><div class="detail">${a.timestamp.replace('T',' ').slice(0,19)}Z</div></td>
+          <td class="detail">${a.role}</td>
+          <td class="detail">${a.action}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function runSuite() {
+      const btn = document.getElementById("runBtn");
+      btn.disabled = true;
+      btn.textContent = "Executing 5 Attacks...";
+      try {
+        const res = await fetch("/api/run-suite", { method: "POST" });
+        const data = await res.json();
+        lastSuiteReport = data;
+        document.getElementById("last-run").textContent = "Last run: " + data.executed_at;
+        document.getElementById("matrix-body").innerHTML = data.results.map(item => `
+          <tr>
+            <td><strong>${item.test}</strong></td>
+            <td>
+              <span class="badge ${item.before.status === 'VULNERABLE' ? 'vuln' : 'safe'}">${item.before.status}</span>
+              <div class="detail">${item.before.detail}</div>
+            </td>
+            <td>
+              <span class="badge ${item.after.status === 'PROTECTED' ? 'safe' : 'vuln'}">${item.after.status}</span>
+              <div class="detail">${item.after.detail}</div>
+            </td>
+          </tr>
+        `).join("");
+        await loadIncidents();
+        showToast("5-attack comparison completed!");
+      } catch (err) {
+        showToast("Error executing suite: " + err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run 5-Attack Comparison";
+      }
+    }
+
+    async function resetDemo() {
+      await fetch("/api/reset-demo", { method: "POST" });
+      await loadHealth();
+      await loadInspector();
+      showToast("Demo state reset: locked roles unlocked & baseline restored.");
+    }
+
+    function exportReport() {
+      if (!lastSuiteReport) {
+        showToast("Run the 5-Attack Comparison first before exporting.");
+        return;
+      }
+      const blob = new Blob([JSON.stringify(lastSuiteReport, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "pgshield_evidence_report.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    loadHealth();
+    loadInspector();
+    loadIncidents();
+    setInterval(loadIncidents, 5000);
+  </script>
+</body>
+</html>

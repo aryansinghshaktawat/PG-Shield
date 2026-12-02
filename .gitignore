@@ -1,0 +1,22 @@
+# Environment & local secrets
+.env
+*.key
+*.crt
+*.pem
+
+# Runtime artifacts & backups
+backups/
+evidence_report.json
+*.sql.enc
+*.sha256
+
+# Python environments
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PG-Shield - PBL Assignment 2 Report Draft</title>
+<style>
+  @page { size: A4; margin: 17mm 17mm 18mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #1b2533; font: 9.9pt/1.42 Arial, Helvetica, sans-serif; }
+  h1, h2, h3 { color: #12355b; line-height: 1.2; }
+  h1 { font-size: 27pt; margin: 0 0 7mm; }
+  h2 { font-size: 16pt; margin: 0 0 3mm; }
+  h3 { font-size: 12pt; margin: 5mm 0 2mm; }
+  p { margin: 0 0 2.2mm; }
+  ul, ol { margin: 1.5mm 0 3mm 6mm; padding-left: 5mm; }
+  li { margin: 0.8mm 0; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; font-size: 8.9pt; }
+  th { background: #eaf1f8; color: #12355b; text-align: left; }
+  th, td { border: 1px solid #c9d4df; padding: 1.7mm; vertical-align: top; }
+  .page { page-break-before: always; }
+  .cover { page-break-before: auto; }
+  .last { page-break-before: always; page-break-after: auto; }
+  .cover { min-height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .eyebrow { color: #3970a8; font-weight: bold; text-transform: uppercase; letter-spacing: 1.5px; }
+  .cover-title { font-size: 32pt; margin: 9mm 0 3mm; }
+  .subtitle { color: #526579; font-size: 15pt; margin-bottom: 12mm; }
+  .coverbox, .note, .fill { border: 1px solid #b9c9d8; background: #f5f8fb; padding: 3mm; border-radius: 2mm; }
+  .fill { background: #fffdf2; border-color: #e3cb71; }
+  .note { margin: 3mm 0 5mm; }
+  .muted { color: #526579; }
+  .small { font-size: 8.5pt; }
+  .center { text-align: center; }
+  .figure { margin: 3mm 0 4mm; page-break-inside: avoid; }
+  .figure img { width: 100%; max-height: 145mm; object-fit: contain; border: 1px solid #ccd5de; }
+  .figure.overview img { width: 88%; display: block; margin: auto; }
+  .figure.results img { width: 87%; display: block; margin: auto; max-height: 130mm; }
+  .figure.appendix-fig { page-break-before: always; }
+  .figure.appendix-fig img { width: 100%; display: block; margin: auto; max-height: 165mm; }
+  .caption { color: #526579; font-size: 8.7pt; margin-top: 1.5mm; }
+  .diagram { border: 1px solid #c9d4df; background: #f7fafc; padding: 3mm; margin: 3mm 0; }
+  .diagram svg { width: 100%; height: auto; max-height: 60mm; }
+  .status { font-weight: bold; color: #176345; }
+  .placeholder { color: #755c09; font-style: italic; }
+  .checklist li { list-style-type: square; }
+  .line { display: inline-block; min-width: 42mm; border-bottom: 1px solid #8293a4; height: 5mm; }
+  .rule { border: 0; border-top: 1px solid #ccd5de; margin: 5mm 0; }
+  a { color: #245c93; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <div class="eyebrow">CSSF4017P · OS, Application &amp; Cloud Security · Semester VII</div>
+  <h1 class="cover-title">PG-Shield</h1>
+  <div class="subtitle">A local demonstration of safer database access</div>
+  <div class="coverbox">
+    <p><b>Project focus:</b> Database security, with a supporting application-security element</p>
+    <p><b>Main track:</b> Track C — Unit III: Database Security (CO3)</p>
+    <p><b>Also related to:</b> Track D — Unit IV: Application Security (CO4)</p>
+    <p><b>Student name(s):</b> <span class="line"></span></p>
+    <p><b>SAP ID(s):</b> <span class="line"></span></p>
+    <p><b>Batch:</b> <span class="line"></span></p>
+    <p><b>Submission date:</b> <span class="line"></span></p>
+  </div>
+  <div class="note">
+    <b>Working draft - please complete before submission.</b> This file follows the report headings in the student sheet and includes evidence from the running local project. Add your own explanation, check every claim, fill in the highlighted prompts, and write your own reflection. Do not submit a draft that you cannot explain.
+  </div>
+  <p class="small muted">Project address used for local testing: http://localhost:8080 (only available on the computer running the lab; it is not a public deployment link).</p>
+</section>
+
+<section class="page">
+  <h2>Assessment guide and project summary</h2>
+  <div class="note">
+    <b>What the assessment asks for:</b> submit both a 10–12-slide presentation and one 3,000–4,500-word report. The report must use the required headings, include clear evidence, name the team, include each member's reflection, state contributions, and disclose any AI help. The report below is a starting draft, not a finished submission. The sheet says AI-written material must be no more than 20% unless the LMS says otherwise.
+  </div>
+  <h3>Suggested report word plan</h3>
+  <table>
+    <tr><th>Part</th><th>Suggested words</th></tr>
+    <tr><td>Abstract</td><td>150–200</td></tr>
+    <tr><td>Sections 1–3: problem, scope and course background</td><td>800–1,000 combined</td></tr>
+    <tr><td>Sections 4–6: design, implementation, tests and results</td><td>1,500–1,900 combined</td></tr>
+    <tr><td>Sections 7–8: security analysis and limits</td><td>500–700 combined</td></tr>
+    <tr><td>Section 9: reflection</td><td>About 150 per team member</td></tr>
+    <tr><td><b>Total</b></td><td><b>Keep the report within 3,000–4,500 words.</b> Adjust for team size.</td></tr>
+  </table>
+  <h2>Abstract</h2>
+  <p>PG-Shield is a local learning project that compares a deliberately weak PostgreSQL setup with a more carefully restricted setup. It focuses on a practical problem: one database login or a mistake in an application can expose records belonging to other customers. The project runs two PostgreSQL databases in Docker, uses fictional patient records, and provides a small web page for demonstrations. The safer database requires encrypted network connections, limits what application and analyst accounts can do, restricts tenant records, masks selected fields in an analyst view, and records suspicious activity for a small monitoring service. Tests were run against both databases for unencrypted access, cross-tenant reading, access to raw personal fields, repeated failed logins, and an attempt to remove a table. The dashboard showed the expected contrast in all five checks. A separate backup exercise verified a checksum and restored six sample rows. The lab is for local teaching only: it uses demonstration credentials and data, and its deliberately weak database must not be exposed to a public network. The final student version should explain the design decisions and evidence in the student's own words.</p>
+  <p class="fill"><b>Student check:</b> Confirm this summary matches what you personally built and tested. Rewrite it in your own language and keep it between 150 and 200 words.</p>
+</section>
+
+<section class="page">
+  <h2>1. Introduction and Problem Statement</h2>
+  <p>Many applications use a database account to read and change records. If that account has broad access, a mistake in the application or a stolen password can expose more information than the user should see. This project demonstrates that some protections can be placed in the database itself, rather than relying only on application code.</p>
+  <p>PG-Shield compares a baseline database with a restricted database using the same fictional records and a local dashboard. The people represented in the sample are not real. The project is intended to show the difference between broad access and controls such as tenant-specific access, masked views, encrypted connections and activity alerts.</p>
+  <div class="fill"><b>Write in your own words:</b> Describe one realistic situation where a staff member or customer could see another tenant's information. Explain who would be affected and why database-level checks add value. Add one or two sources you consulted. Suggested length for this section: 300–400 words total.</div>
+
+  <h2>2. Scope, Objectives and Ethical Boundaries</h2>
+  <p><b>Included:</b> a local PostgreSQL comparison, a dashboard, a small activity-monitoring service, five controlled security checks, sample-data inspection, and an encrypted backup-and-restore check.</p>
+  <p><b>Not included:</b> testing a real hospital or company, using real patient records, placing the intentionally weak database online, or claiming the lab is ready for production use.</p>
+  <p><b>Objectives:</b> show whether an unencrypted connection is accepted; check whether one tenant can read another tenant's rows; check whether an analyst can read raw fields; check whether repeated wrong passwords lead to an alert and account lock; and check whether an application account can remove the table. The backup exercise checks whether the archive can be verified and restored.</p>
+  <p>The checks were made against the project's own local containers. The records use fictional names and reserved example.test email addresses. The project includes demonstration passwords and a sample encryption key; these are for the isolated lab only and must not be reused. The vulnerable comparison database is intentionally unsafe and should remain local.</p>
+  <div class="fill"><b>Student check:</b> Confirm which safeguards you personally used. In particular, verify whether your Docker port bindings are limited to your own computer before describing the lab as local-only. Suggested length: 200–300 words.</div>
+
+  <h2>3. Background</h2>
+  <p>The main course connection is Unit III, Database Security (CO3), which the student sheet lists as Track C. The project applies account permissions, encrypted database connections, row-level restrictions, masking and database activity logging. It also relates to Unit IV, Application Security (CO4), because the dashboard uses database accounts and demonstrates how a database should limit damage if an application account is misused.</p>
+  <div class="fill"><b>Student writing prompt:</b> Name the exact topics taught in your class and explain each in your own words. Connect at least three course ideas to a specific project setting or test. Do not rely on this short summary alone. Suggested length: 250–350 words.</div>
+</section>
+
+<section class="page">
+  <h2>4. Design and Methodology</h2>
+  <p>The lab is started with Docker Compose. The dashboard sends the same checks to both databases. The monitoring service reads the hardened database's activity log and can request a lock when it sees a rule-breaking event. The separate incident table records containment actions.</p>
+  <div class="diagram">
+    <svg viewBox="0 0 900 390" role="img" aria-label="Local PG-Shield project flow">
+      <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#3970a8"/></marker></defs>
+      <rect x="30" y="130" width="170" height="90" rx="12" fill="#eaf1f8" stroke="#3970a8" stroke-width="2"/>
+      <text x="115" y="166" text-anchor="middle" font-size="17" font-weight="bold" fill="#12355b">Student browser</text><text x="115" y="193" text-anchor="middle" font-size="14" fill="#526579">local dashboard</text>
+      <rect x="270" y="130" width="190" height="90" rx="12" fill="#eaf1f8" stroke="#3970a8" stroke-width="2"/>
+      <text x="365" y="166" text-anchor="middle" font-size="17" font-weight="bold" fill="#12355b">Dashboard</text><text x="365" y="193" text-anchor="middle" font-size="14" fill="#526579">runs checks and shows data</text>
+      <rect x="540" y="40" width="310" height="95" rx="12" fill="#fff3ed" stroke="#bd6842" stroke-width="2"/>
+      <text x="695" y="78" text-anchor="middle" font-size="17" font-weight="bold" fill="#793c22">Baseline PostgreSQL</text><text x="695" y="105" text-anchor="middle" font-size="14" fill="#526579">intentionally weak · local comparison only</text>
+      <rect x="540" y="170" width="310" height="105" rx="12" fill="#e9f6ef" stroke="#32815c" stroke-width="2"/>
+      <text x="695" y="207" text-anchor="middle" font-size="17" font-weight="bold" fill="#176345">Hardened PostgreSQL</text><text x="695" y="234" text-anchor="middle" font-size="14" fill="#526579">restricted access · protected sample data</text><text x="695" y="256" text-anchor="middle" font-size="13" fill="#526579">audit log and incident record</text>
+      <rect x="290" y="300" width="270" height="65" rx="12" fill="#f3effa" stroke="#7955a5" stroke-width="2"/>
+      <text x="425" y="328" text-anchor="middle" font-size="16" font-weight="bold" fill="#533878">Monitoring service</text><text x="425" y="350" text-anchor="middle" font-size="13" fill="#526579">reads hardened database activity log</text>
+      <line x1="200" y1="155" x2="263" y2="155" stroke="#3970a8" stroke-width="3" marker-end="url(#arrow)"/>
+      <line x1="460" y1="150" x2="530" y2="100" stroke="#3970a8" stroke-width="3" marker-end="url(#arrow)"/>
+      <line x1="460" y1="185" x2="530" y2="215" stroke="#3970a8" stroke-width="3" marker-end="url(#arrow)"/>
+      <line x1="620" y1="275" x2="540" y2="318" stroke="#7955a5" stroke-width="3" marker-end="url(#arrow)"/>
+      <text x="450" y="383" text-anchor="middle" font-size="13" fill="#526579">All parts run on one local Docker network; the weak database is not a deployment target.</text>
+    </svg>
+  </div>
+  <p class="caption">Figure 1. Simplified view of the local test setup. Confirm that it matches the Compose file before using it.</p>
+  <h3>Tools and why they were used</h3>
+  <table>
+    <tr><th>Tool</th><th>Use in this project</th></tr>
+    <tr><td>PostgreSQL 16</td><td>Runs the baseline and restricted databases and keeps the sample records.</td></tr>
+    <tr><td>Docker Compose</td><td>Starts the databases, dashboard and monitoring service together on a lab network.</td></tr>
+    <tr><td>FastAPI and Python</td><td>Connects the dashboard to the databases and displays test results.</td></tr>
+    <tr><td>PostgreSQL controls</td><td>Limit account permissions, tenant rows, visible fields and network access.</td></tr>
+    <tr><td>OpenSSL and shell scripts</td><td>Create and check the encrypted backup, then test a restore.</td></tr>
+  </table>
+  <h3>Simple risk review</h3>
+  <table>
+    <tr><th>Risk</th><th>What the project does</th><th>What remains to consider</th></tr>
+    <tr><td>One tenant reads another tenant's records</td><td>Checks rows against the database login's tenant and tests the result.</td><td>Review every table and every access path in a real system.</td></tr>
+    <tr><td>Analyst sees sensitive fields</td><td>Denies raw-table access and offers a masked view.</td><td>Masking is not a substitute for limiting who can view diagnoses.</td></tr>
+    <tr><td>Repeated wrong passwords</td><td>Monitoring raises an alert and locks a demonstration account.</td><td>Alert quality and lockout thresholds need careful real-world tuning.</td></tr>
+  </table>
+  <p class="small">Backup files also need separate key storage and a tested recovery process; the demonstration is not a full key-management plan.</p>
+  <div class="fill"><b>Student writing prompt:</b> Explain why you chose these tools, how information moves between them, and which risk matters most in your scenario. Suggested length for the full section: 450–600 words.</div>
+</section>
+
+<section class="page">
+  <h2>5. Implementation</h2>
+  <p>The project files describe a four-service local lab: a weak comparison database, a hardened database, a monitoring service and a dashboard. The hardened database uses a separate initialization file for table permissions, tenant restrictions and a masked analyst view. The host-based login file rejects unencrypted network connections. The monitoring program reads the database activity logs and asks the database to lock selected accounts when its rules match.</p>
+  <h3>Run and inspect the lab</h3>
+  <ol>
+    <li>Start the lab from the project folder with <code>docker compose up -d --build</code>.</li>
+    <li>Check the four services with <code>docker compose ps</code>. Both database services should report healthy before using the dashboard.</li>
+    <li>Open <code>http://localhost:8080</code>. Confirm that the dashboard reports both databases online.</li>
+    <li>Use the comparison button to run the five checks, then read the result and the alert entries.</li>
+    <li>Use the data tabs to view masked analyst data, tenant-scoped records and encrypted-value previews.</li>
+    <li>When a demonstration account is locked, reset the lab from the dashboard before running it again.</li>
+  </ol>
+  <p>The main files to explain are <code>docker-compose.yml</code> (services and ports), <code>db/01_init_hardened.sql</code> (database controls), <code>db/02_hba.sh</code> (connection rules), <code>dashboard/app.py</code> (test and inspection requests), and <code>sentinel/dam_sentinel.py</code> (activity review). Describe only settings you have read and can explain.</p>
+  <figure class="figure overview">
+    <img src="docs/assessment_screenshots/01-dashboard-overview.png" alt="Screenshot of the PG-Shield dashboard with both databases online, masked records and monitoring alerts">
+    <figcaption class="caption">Figure 2. Actual screenshot of the running dashboard. Both databases were online; the page shows masked sample records and alerts from the test run. The records are fictional demo data.</figcaption>
+  </figure>
+  <div class="fill"><b>Student writing prompt:</b> Add the steps you personally followed, identify any setup problem and explain how you fixed it. Suggested length for the full section: 500–700 words.</div>
+</section>
+
+<section class="page">
+  <h2>6. Testing and Results</h2>
+  <p>The dashboard comparison was run against the two local databases. The observed results were:</p>
+  <table>
+    <tr><th>Check</th><th>Baseline result</th><th>Hardened result</th></tr>
+    <tr><td>Unencrypted connection</td><td>Accepted</td><td>Rejected by the connection rule</td></tr>
+    <tr><td>Read another tenant's rows</td><td>Three hospital_b sample rows were returned</td><td>No hospital_b rows were returned to the tenant A account</td></tr>
+    <tr><td>Analyst reads raw fields</td><td>Raw sample fields were visible</td><td>Raw table was denied; masked values were returned through the view</td></tr>
+    <tr><td>Four incorrect password attempts</td><td>Account remained available</td><td>Monitoring locked the analyst demonstration account</td></tr>
+    <tr><td>Application account tries to drop a table</td><td>The sample table was removed</td><td>The request was denied; monitoring recorded the attempt and locked the demo account</td></tr>
+  </table>
+  <p>Inspection also showed three tenant A rows through the tenant-scoped account and six rows in the analyst view with masked fields. Six encrypted-value previews were present in storage. The separate backup script created an encrypted archive, verified its SHA-256 checksum, restored it into a test database and reported six patient rows with six encrypted identifiers. The dashboard comparison is included as Figure 3 in Appendix A.</p>
+  <div class="note"><b>Important detail:</b> the baseline table was intentionally removed by the destructive-change test. The demo reset endpoint was then used to restore the baseline sample data and unlock the hardened demo accounts. The project was left reset after testing.</div>
+  <div class="fill"><b>Student writing prompt:</b> Explain how you ran each check, what you expected, what happened, and whether anything failed or needed a correction. Keep the distinction between an attempted action and a successfully blocked action clear. Suggested length: 450–600 words.</div>
+</section>
+
+<section class="page">
+  <h2>7. Security Analysis and Recommendations</h2>
+  <p>The comparison shows that database permissions can limit the damage caused by a broad application login. The tenant account did not receive another tenant's rows in the hardened setup. The analyst account could use a view with masked fields but could not read the raw table. The hardened database rejected a plain network connection and denied the table-removal request. The monitoring service added a record of the failed-password and destructive-change events.</p>
+  <p>These checks are a small demonstration, not a complete security audit. The passwords and encryption key in the project are sample values. The backup script accepts a demonstration passphrase, and the connection settings used for the tests do not establish that a server certificate belongs to a trusted server. The Compose file publishes database ports; confirm and restrict the host binding before running on a shared or reachable network. The intentionally weak service must never be published. Logs and alerts should also be protected from unauthorized reading or changes.</p>
+  <h3>Recommended next steps</h3>
+  <ul>
+    <li>Keep the weak comparison database reachable only from the isolated lab and bind ports to the local computer when that fits the test setup.</li>
+    <li>Replace sample passwords and keys with managed secrets; do not store real secrets in source files or reports.</li>
+    <li>Use trusted certificates and verify the database server identity, not only that a connection is encrypted.</li>
+    <li>Review account permissions and tenant rules for every table and every operation, including changes and exports.</li>
+    <li>Test alert thresholds and account recovery so a real user's access is not locked without a safe review process.</li>
+    <li>Keep backup keys separate from backup files and regularly test recovery.</li>
+  </ul>
+  <div class="fill"><b>Student writing prompt:</b> Relate each recommendation to evidence or a remaining risk in this project. Suggested length: 350–450 words.</div>
+
+  <h2>8. Limitations and Future Work</h2>
+  <p>This project uses one laptop, a small set of fictional records and a fixed set of demonstration checks. It does not measure performance under load, test every database action, or prove that monitoring catches every kind of misuse. The lab uses demonstration secrets and a simple backup process rather than a key-management service. The local dashboard and screenshot evidence are not a public deployment.</p>
+  <p>Possible next work includes certificate verification, a managed key store, tests for updates and deletes, clearer account-recovery procedures, more checks for alert false positives, and a repeatable automated test run. Any further testing should remain limited to systems the student owns or has written permission to assess.</p>
+  <div class="fill"><b>Student writing prompt:</b> State what you did not test, why it matters, and which improvement you would do first. Do not claim that a control is complete when only one example was tested. Suggested length: 200–300 words.</div>
+</section>
+
+<section class="page">
+  <h2>9. Reflection</h2>
+  <p class="muted">The assignment asks for about 150 words from each team member. These must describe each student's real experience, so no reflection has been written for you.</p>
+  <div class="fill">
+    <b>Member name and SAP ID:</b> ___________________________________________<br><br>
+    Write about what you personally learned, the hardest part, how you checked your work, what you would change, and how the evidence changed your view of database security. Aim for about 150 words.
+    <br><br><br><br><br><br>
+  </div>
+  <p>Duplicate this space for every team member. If you worked alone, write one reflection. Do not submit a reflection written by someone else.</p>
+
+  <h2>10. Contribution Statement</h2>
+  <p>Fill this table with the actual work completed by each person. Do not leave a team member's work unclear.</p>
+  <table>
+    <tr><th>Member and SAP ID</th><th>Work completed (be specific)</th><th>Evidence or files</th></tr>
+    <tr><td>________________________</td><td>___________________________________</td><td>____________________________</td></tr>
+    <tr><td>________________________</td><td>___________________________________</td><td>____________________________</td></tr>
+    <tr><td>________________________</td><td>___________________________________</td><td>____________________________</td></tr>
+  </table>
+
+  <h2>11. AI-Tool Disclosure</h2>
+  <p><b>Suggested disclosure to review and edit truthfully:</b> “I used an AI assistant using Copilot SDK in VS Code to help interpret the assignment sheet, organize this report draft, summarize the project files and verified test results, and prepare screenshots from the local dashboard. I reviewed the generated material and must replace or revise the marked sections with my own explanation and reflection. I am responsible for checking the final report and for keeping AI-generated content within the limit set by the assignment and LMS.”</p>
+  <div class="fill"><b>Before submission:</b> Add any other AI tools actually used, state what each one did, and estimate the AI-written share of the final submitted work. The student sheet sets a maximum of 20% unless the LMS states otherwise. Do not claim that you independently wrote or tested something if you did not.</div>
+</section>
+
+<section class="page">
+  <h2>References</h2>
+  <ol>
+    <li><i>PBL-based Assignment 2 Student Sheet</i>, CSSF4017P: OS, Application &amp; Cloud Security, supplied PDF. Used for the required structure, word range, slide outline, ethics rules and AI disclosure requirement.</li>
+    <li>PostgreSQL Global Development Group. “Row Security Policies.” <a href="https://www.postgresql.org/docs/current/ddl-rowsecurity.html">https://www.postgresql.org/docs/current/ddl-rowsecurity.html</a></li>
+    <li>PostgreSQL Global Development Group. “Secure TCP/IP Connections with SSL.” <a href="https://www.postgresql.org/docs/current/ssl-tcp.html">https://www.postgresql.org/docs/current/ssl-tcp.html</a></li>
+    <li>Docker. “Compose documentation.” <a href="https://docs.docker.com/compose/">https://docs.docker.com/compose/</a></li>
+    <li>FastAPI. “FastAPI documentation.” <a href="https://fastapi.tiangolo.com/">https://fastapi.tiangolo.com/</a></li>
+    <li>OpenSSL Project. “openssl enc command.” <a href="https://docs.openssl.org/3.0/man1/openssl-enc/">https://docs.openssl.org/3.0/man1/openssl-enc/</a></li>
+    <li>PG-Shield project files: <code>README.md</code>, <code>docker-compose.yml</code>, <code>db/01_init_hardened.sql</code>, <code>db/02_hba.sh</code>, <code>dashboard/app.py</code>, <code>sentinel/dam_sentinel.py</code>, and <code>scripts/encrypted_backup.sh</code>. Add version, access date or other reference details if required by your instructor.</li>
+  </ol>
+  <h2>Appendix A. Evidence captions</h2>
+  <p><b>Figure 2:</b> Dashboard status, masked sample data and monitoring alerts. <b>Figure 3:</b> Results of all five before-and-after checks. <b>Figure 4:</b> Tenant A sees only three hospital_a rows. <b>Figure 5:</b> The storage tab displays ciphertext previews for six sample records. Screenshots were captured from the running local project; all displayed records are fictional.</p>
+  <figure class="figure">
+    <img src="docs/assessment_screenshots/02-before-after-results.png" alt="Dashboard comparison showing the five baseline and hardened test outcomes">
+    <figcaption class="caption">Figure 3. Actual dashboard results after the five checks. Red baseline results and green protected results show the behavior of this local demonstration; they do not prove that the system is production-ready.</figcaption>
+  </figure>
+  <figure class="figure appendix-fig">
+    <img src="docs/assessment_screenshots/03-tenant-isolation-and-alerts.png" alt="Dashboard data tab showing only three tenant A records">
+    <figcaption class="caption">Figure 4. Actual close-up of the tenant A data tab. Only the three hospital_a records are shown; the wider dashboard with monitoring alerts appears in Figure 2.</figcaption>
+  </figure>
+  <figure class="figure appendix-fig">
+    <img src="docs/assessment_screenshots/04-encrypted-storage.png" alt="Dashboard showing encrypted-value previews for stored records">
+    <figcaption class="caption">Figure 5. Actual screenshot of the encrypted-storage tab. It shows short ciphertext previews, not the original identifier values.</figcaption>
+  </figure>
+</section>
+
+<section class="last">
+  <h2>Final submission checklist</h2>
+  <ul class="checklist">
+    <li>Fill in each student's name, SAP ID and batch on the cover.</li>
+    <li>Expand the report to 3,000–4,500 words, excluding appendices, using your own explanations and the correct headings.</li>
+    <li>Write about 150 words of honest reflection for every team member.</li>
+    <li>Complete the contribution table and the AI-tool disclosure. Follow the LMS rule if it differs from the student sheet.</li>
+    <li>Check every screenshot is readable and contains no real personal data or secrets.</li>
+    <li>Prepare the separate 10–12-slide presentation: title/team; problem; objectives/scope; course concepts; design/threat model; implementation; results; security analysis; limits/recommendations; reflection; AI disclosure/references.</li>
+    <li>Submit both slides and report through the LMS. Do not list localhost as an online deployment.</li>
+    <li>Be ready to explain every part of the project and every result yourself.</li>
+  </ul>
+  <div class="note"><b>Evidence note:</b> A previous run of the local project passed all five expected comparison checks, the sample-data inspection and the encrypted backup restore. The demo was reset afterward. Rerun the tests yourself before describing them as your own work or submitting the report.</div>
+  <p class="small muted">End of working draft.</p>
+</section>
+
+</body>
+</html>

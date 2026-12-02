@@ -1,0 +1,122 @@
+services:
+  db-insecure:
+    image: postgres:16-alpine
+    container_name: pgshield-insecure
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-medvault}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-DemoAdminPass1!}
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./db/init_insecure.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d medvault"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - pgshield-net
+
+  db-hardened:
+    build:
+      context: ./db
+      dockerfile: Dockerfile.pg
+    container_name: pgshield-hardened
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-medvault}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-DemoAdminPass1!}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=trust"
+    ports:
+      - "5434:5432"
+    volumes:
+      - ./db/entrypoint_hardened.sh:/custom/entrypoint_hardened.sh:ro
+      - ./db/01_init_hardened.sql:/docker-entrypoint-initdb.d/01_init_hardened.sql:ro
+      - ./db/02_hba.sh:/docker-entrypoint-initdb.d/02_hba.sh:ro
+      - pg_audit_logs:/var/log/postgresql
+      - pg_hardened_data:/var/lib/postgresql/data
+    entrypoint: ["sh", "/custom/entrypoint_hardened.sh"]
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/var/lib/postgresql/certs/server.crt
+      - -c
+      - ssl_key_file=/var/lib/postgresql/certs/server.key
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - logging_collector=on
+      - -c
+      - log_destination=csvlog
+      - -c
+      - log_directory=/var/log/postgresql
+      - -c
+      - log_filename=pg_audit
+      - -c
+      - log_file_mode=0644
+      - -c
+      - log_connections=on
+      - -c
+      - log_disconnections=on
+      - -c
+      - log_statement=all
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d medvault"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - pgshield-net
+
+  dam-sentinel:
+    build: ./sentinel
+    container_name: pgshield-sentinel
+    restart: unless-stopped
+    depends_on:
+      db-hardened:
+        condition: service_healthy
+    environment:
+      DB_HOST: db-hardened
+      DB_NAME: ${POSTGRES_DB:-medvault}
+      DB_USER: sec_responder
+      DB_PASS: ${RESPONDER_PASS:-DemoResponderPass1!}
+    volumes:
+      - pg_audit_logs:/var/log/postgresql
+    networks:
+      - pgshield-net
+
+  dashboard:
+    build: ./dashboard
+    container_name: pgshield-dashboard
+    restart: unless-stopped
+    depends_on:
+      db-insecure:
+        condition: service_healthy
+      db-hardened:
+        condition: service_healthy
+      dam-sentinel:
+        condition: service_started
+    environment:
+      INSECURE_HOST: db-insecure
+      HARDENED_HOST: db-hardened
+      DB_NAME: ${POSTGRES_DB:-medvault}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-DemoAdminPass1!}
+    ports:
+      - "${DASHBOARD_PORT:-8080}:8080"
+    volumes:
+      - pg_audit_logs:/var/log/postgresql
+    networks:
+      - pgshield-net
+
+volumes:
+  pg_audit_logs:
+  pg_hardened_data:
+
+networks:
+  pgshield-net:
+    driver: bridge
