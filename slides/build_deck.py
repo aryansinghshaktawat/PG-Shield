@@ -252,11 +252,13 @@ def slide_title(prs):
          color=LIGHT_MUTED, before=2)
 
     # team placeholders
-    tf = textbox(s, 0.9, 5.55, 7.3, 0.95)
-    para(tf, "Team  ______________________________________   SAP ID  ______________________",
-         size=11, color=LIGHT_MUTED, first=True, before=0, after=4)
-    para(tf, "Batch  ______________________      Submission date  ______________________",
-         size=11, color=LIGHT_MUTED, before=2)
+    tf = textbox(s, 0.9, 5.42, 7.4, 1.25)
+    para(tf, "Aryan Singh Shaktawat  ·  Harshdeep Singh  ·  Rohan Batra",
+         size=12, color=LIGHT, first=True, before=0, after=3)
+    para(tf, "SAP IDs  500119503  ·  500120596  ·  500120597",
+         size=10.5, color=LIGHT_MUTED, before=2)
+    para(tf, "Batch 4 (CSF)  ·  8 December 2026",
+         size=10.5, color=LIGHT_MUTED, before=2)
 
     tf = textbox(s, 0.9, 6.72, 7.3, 0.3)
     para(tf, "Local Docker lab  ·  PostgreSQL 16  ·  synthetic data only  ·  FOSS",
@@ -777,12 +779,13 @@ def slide_reflection(prs):
              "you would do differently.",
          size=15, color=LIGHT_MUTED, first=True, line=1.15)
 
+    names = ["ARYAN SINGH SHAKTAWAT", "HARSHDEEP SINGH", "ROHAN BATRA"]
     for i in range(3):
         x = 0.7 + i * 4.06
         card(s, x, 3.05, 3.82, 2.55, fill=PANEL, line=SLATE, radius=0.06)
-        tf = textbox(s, x + 0.3, 3.3, 3.2, 0.3)
-        para(tf, f"MEMBER {i + 1}", size=9.5, color=LIGHT_MUTED, bold=True,
-             first=True, spacing=140)
+        tf = textbox(s, x + 0.3, 3.3, 3.35, 0.3)
+        para(tf, names[i], size=9, color=LIGHT_MUTED, bold=True,
+             first=True, spacing=100)
         tf = textbox(s, x + 0.3, 3.72, 3.2, 1.5)
         para(tf, "Write your own reflection here.", size=13, color=LIGHT,
              first=True, line=1.15)
