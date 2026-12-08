@@ -168,7 +168,7 @@ USING (current_user = 'postgres'
     OR (current_user = 'app_tenant_b' AND tenant_id = 'hospital_b'));
 ```
 
-`FORCE` is required; without it the owner bypasses its policies. The predicate uses `current_user`, not a GUC or client value, so `SET ROLE` is what changes the visible row set — and that is how the console demonstrates the policy without a second TCP connection. No `UPDATE` or `DELETE` grant exists, so the DDL test is defeated by ownership rather than by a trigger. `gov_id_encrypted` is `BYTEA`, seeded with `pgp_sym_encrypt('DEMO-ID-1001','demo-lab-key-only')` under a fresh session key per row.
+`FORCE` is required; without it the owner bypasses its policies. The predicate uses `current_user`, not a GUC or client value, so `SET ROLE` is what changes the visible row set — and that is how the console demonstrates the policy without a second TCP connection. No `UPDATE` or `DELETE` grant exists, so the DDL test is defeated by ownership rather than by a trigger. `gov_id_encrypted` is `BYTEA`, seeded with `pgp_sym_encrypt` under a demo passphrase and a fresh session key per row.
 
 ### 5.3 The analyst path: mask, not filter
 
