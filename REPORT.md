@@ -29,19 +29,19 @@ Shared, over-privileged database accounts convert a single application defect in
 
 ## 1 Introduction and Problem Statement
 
-A typical three-tier application ships one database credential to its web tier, and that credential usually owns the schema, because migrations and ORM tooling expect DDL rights. A leaked `.env`, an SSRF that dumps the connection string, or a stolen analyst session therefore yields the owner's authority rather than one tenant's slice.
+A typical three-tier application ships one database credential to its web tier, and that credential usually owns the schema because migrations and ORM tooling expect DDL rights. A leaked `.env`, an SSRF dumping the connection string, or a stolen analyst session therefore yields the owner's authority, not one tenant's slice.
 
-Three failure modes follow. **Horizontal privilege escalation:** an object reference such as `tenant_id='hospital_b'` is trusted from the client, and because no filter exists in the query planner, the response contains another tenant's rows; OWASP ranks this class, Broken Access Control, first in its 2021 Top 10 [10]. **Vertical escalation by insiders:** an analyst account intended for reporting reads the base table and sees names, e-mail addresses and government identifiers in clear text. **Destructive integrity attacks:** a compromised application role issues `DROP TABLE`, and because it owns the table, the database obeys.
+Three failure modes follow. **Horizontal privilege escalation:** a client-supplied `tenant_id='hospital_b'` is trusted, and with no planner filter the response returns another tenant's rows — OWASP's first 2021 risk, Broken Access Control [10]. **Vertical escalation:** an analyst account reads the base table and sees names, e-mail addresses and government identifiers in clear text. **Destructive integrity attacks:** a compromised app role issues `DROP TABLE`, and because it owns the table, the database obeys.
 
-The conventional remedy — middleware, parameterised queries, serialiser masking — is necessary but fragile: it places every decision in the layer that changes most often, and any client connecting to port 5432 bypasses it. PG-Shield instead places the decisions about rows, columns and verbs in the DBMS, where the planner and authenticator enforce them regardless of client.
+The conventional remedy — middleware, parameterised queries, serialiser masking — is necessary but fragile: it places every decision in the layer that changes most often, and any client connecting to port 5432 bypasses it. PG-Shield instead puts the decisions about rows, columns and verbs in the DBMS, where the planner and authenticator enforce them.
 
-The project therefore asks: **if the application layer is assumed already compromised, do database-resident controls still contain the damage?** The hypothesis is that they do for read-path tenancy, column exposure and destructive DDL, but cannot compensate for credential theft, transport misconfiguration or an over-privileged console. Every claim in this report is therefore tied to an executed test whose verdict is either PROTECTED or VULNERABLE.
+The project therefore asks: **if the application layer is assumed already compromised, do database-resident controls still contain the damage?** The hypothesis is that they do for read-path tenancy, column exposure and destructive DDL, but cannot compensate for credential theft, transport misconfiguration or an over-privileged console.
 
 ---
 
 ## 2 Scope, Objectives, Ethical Boundaries
 
-**In scope:** one Compose host with four services; two PostgreSQL 16 instances holding the same six synthetic records; five controlled attacks through one client; endpoints for row filtering, masking and ciphertext inspection; a sentinel with automated lockout; an AES-256 backup with SHA-256 verification and a restore test. **Out of scope:** real hospital systems, personal data, internet-facing deployment, third-party testing, performance benchmarking, formal cryptographic review, and high availability.
+**In scope:** one Compose host with four services; two PostgreSQL 16 instances holding the same six synthetic records; five controlled attacks; endpoints for row filtering, masking and ciphertext inspection; a sentinel with automated lockout; and an AES-256 backup with a verified restore. **Out of scope:** real hospital systems, personal data, internet-facing deployment, third-party testing, performance benchmarking, formal cryptographic review, and high availability.
 
 | ID | Objective | Success criterion |
 |---|---|---|
@@ -52,7 +52,7 @@ The project therefore asks: **if the application layer is assumed already compro
 | O5 | Deny destructive DDL to application roles | `DROP TABLE` refused by ownership check |
 | O6 | Prove recoverability | Encrypted dump restores with matching counts |
 
-Four ethical constraints were non-negotiable. **Local isolation only:** `db-insecure` is deliberately vulnerable and is never exposed to a public interface, shared network or tunnelling service; publishing it would turn a teaching artefact into an open relay. **Synthetic data only:** every record uses a fictional name, a reserved `example.test` address and an identifier of the form `DEMO-ID-nnnn`. **Free and open-source software only.** **No third-party targeting:** all traffic terminates on containers started by this repository. Repository credentials are demo values, not secrets; nothing here is safe to reuse.
+Four ethical constraints were non-negotiable. **Local isolation only:** `db-insecure` is deliberately vulnerable and never exposed beyond the host; publishing it would turn a teaching artefact into an open relay. **Synthetic data only:** every record uses a fictional name, a reserved `example.test` address and a `DEMO-ID-nnnn` identifier. **Free and open-source software only.** **No third-party targeting:** all traffic terminates on containers started by this repository. Repository credentials are demo values, not secrets.
 
 ---
 
@@ -91,6 +91,10 @@ The laboratory is one Docker bridge network (`pgshield-net`) carrying four conta
 Data flows, in demonstration order: **F1** browser to console `:8080`; **F2** console to both databases, `sslmode=disable` for the baseline and `require` for the hardened instance; **F3** hardened PostgreSQL to `pg_audit_logs`, one CSV row per connection event and statement; **F4** sentinel incrementally reading from `processed_rows` onward; **F5** sentinel calling `lock_compromised_role()` as `sec_responder`; **F6** containment issuing `ALTER ROLE ... NOLOGIN`, `pg_terminate_backend` and one ledger insert; **F7** console merging ledger and `alerts.jsonl`; **F8** operator dumping, encrypting, checksumming and restoring into `medvault_restore_test`.
 
 F5 is not a superuser path: the monitor can lock an account and nothing else.
+
+![Figure 1](docs/figures/architecture.png)
+
+*Figure 1. Lab topology and data flows F1–F8. Solid arrows are request and control paths; the dashed arrow is the sentinel's containment callback. All published ports bind to 127.0.0.1.*
 
 ### 4.2 Tool selection
 
@@ -143,9 +147,9 @@ command: ["postgres",
 
 `entrypoint_hardened.sh` generates a 365-day self-signed certificate on first start [5], then sets `700` on the certificate directory, `600` on the key and `644` on the certificate. `POSTGRES_INITDB_ARGS="--auth-host=scram-sha-256"` gives the bootstrap superuser a SCRAM verifier rather than the legacy MD5 format.
 
-![Figure 1](docs/assessment_screenshots/05-database-status-cards.png)
+![Figure 2](docs/assessment_screenshots/05-database-status-cards.png)
 
-*Figure 1. Status cards after bring-up: both instances ONLINE, so the hardened instance accepts its own TLS connection.*
+*Figure 2. Status cards after bring-up: both instances ONLINE, so the hardened instance accepts its own TLS connection.*
 
 ### 5.2 Schema, privileges and row-level security
 
@@ -164,11 +168,11 @@ USING (current_user = 'postgres'
     OR (current_user = 'app_tenant_b' AND tenant_id = 'hospital_b'));
 ```
 
-`FORCE` is required, because without it the owner bypasses its own policies. The predicate uses `current_user`, not a GUC or client value, so `SET ROLE` is what changes the visible row set — and that is how the console demonstrates the policy without a second TCP connection. No `UPDATE` or `DELETE` grant exists, so the DDL test is defeated by ownership rather than by a trigger. `gov_id_encrypted` is `BYTEA`, seeded with `pgp_sym_encrypt('DEMO-ID-1001','demo-lab-key-only')` under a fresh session key per row.
+`FORCE` is required; without it the owner bypasses its policies. The predicate uses `current_user`, not a GUC or client value, so `SET ROLE` is what changes the visible row set — and that is how the console demonstrates the policy without a second TCP connection. No `UPDATE` or `DELETE` grant exists, so the DDL test is defeated by ownership rather than by a trigger. `gov_id_encrypted` is `BYTEA`, seeded with `pgp_sym_encrypt('DEMO-ID-1001','demo-lab-key-only')` under a fresh session key per row.
 
 ### 5.3 The analyst path: mask, not filter
 
-Analysts need cross-tenant visibility but must not see identifiers, so they receive a view and nothing else:
+Analysts need cross-tenant visibility but must not see identifiers, so they receive only a view:
 
 ```sql
 CREATE VIEW v_patient_records_masked WITH (security_barrier = true) AS
@@ -221,15 +225,13 @@ BEGIN
 END; $$;
 ```
 
-`SECURITY DEFINER` lets `sec_responder` do what it could not do directly; a pinned `search_path` removes the schema-hijacking vector that otherwise accompanies definer functions [8]; `format('%I')` quotes the identifier; and the denylist prevents self-lockout and superuser lockout. Terminating existing backends is essential — `NOLOGIN` alone leaves established sessions alive.
+`SECURITY DEFINER` lets `sec_responder` do what it could not do directly; a pinned `search_path` removes the schema-hijacking vector [8]; `format('%I')` quotes the identifier; and the denylist prevents self-lockout and superuser lockout. Terminating backends is essential — `NOLOGIN` alone leaves sessions alive.
 
 ### 5.6 Console and backup
 
-The console exposes five endpoints for health, the suite, inspection, incidents and reset.
+![Figure 3](docs/assessment_screenshots/01-dashboard-overview.png)
 
-![Figure 2](docs/assessment_screenshots/01-dashboard-overview.png)
-
-*Figure 2. The console in its default state: both instances online, masked analyst rows, alert panel.*
+*Figure 3. The console in its default state: both instances online, masked analyst rows, alert panel.*
 
 The backup path has four stages [15]: `pg_dump` over the local socket, `openssl enc -aes-256-cbc -salt -pbkdf2`, a SHA-256 manifest immediately re-verified with `-c`, and a restore into `medvault_restore_test` followed by a row and ciphertext count.
 
@@ -253,65 +255,65 @@ Each attack is one function in `tests/attack_simulator.py`. The harness runs it 
 
 **Aggregate: baseline 5/5 VULNERABLE, hardened 5/5 PROTECTED.**
 
-![Figure 3](docs/assessment_screenshots/02-before-after-results.png)
+![Figure 4](docs/assessment_screenshots/02-before-after-results.png)
 
-*Figure 3. The comparison suite after one run. The detail text, not the colour, is the evidence.*
+*Figure 4. The comparison suite after one run. The detail text, not the colour, is the evidence.*
 
-![Figure 4](docs/assessment_screenshots/09-five-check-results-matrix.png)
+![Figure 5](docs/assessment_screenshots/09-five-check-results-matrix.png)
 
-*Figure 4. The five-check matrix: verdicts are produced per test, not aggregated and inferred.*
+*Figure 5. The five-check matrix: verdicts are produced per test, not aggregated and inferred.*
 
 ### 6.3 Evidence
 
 **Row filtering.** `SET LOCAL ROLE app_tenant_a` inside the console's transaction returns exactly three rows, all `hospital_a`, although the query has no `WHERE` clause on tenant.
 
-![Figure 5](docs/assessment_screenshots/07-tenant-a-rows.png)
+![Figure 6](docs/assessment_screenshots/07-tenant-a-rows.png)
 
-*Figure 5. Tenant A's scoped view: three rows, no tenant B data, no error.*
+*Figure 6. Tenant A's scoped view: three rows, no tenant B data, no error.*
 
-**Column masking.** Switched to `analyst_role`, it reads the view and receives six rows with `A****`, `aa***@example.test`, `XXXXXX3210` and `***PGCRYPTO-ENCRYPTED***` in place of the base columns.
+**Column masking.** As `analyst_role`, it reads the view and receives six rows with `A****`, `aa***@example.test`, `XXXXXX3210` and `***PGCRYPTO-ENCRYPTED***`.
 
-![Figure 6](docs/assessment_screenshots/06-masked-analyst-view.png)
+![Figure 7](docs/assessment_screenshots/06-masked-analyst-view.png)
 
-*Figure 6. The masked projection; four phone digits are retained so a human can confirm a record.*
+*Figure 7. The masked projection; four phone digits are retained so a human can confirm a record.*
 
 **Encryption at rest.** Reading `encode(gov_id_encrypted,'hex')` as `postgres` shows distinct ciphertext prefixes for all six rows, so the column holds ciphertext under a per-row session key.
 
-![Figure 7](docs/assessment_screenshots/08-encrypted-storage-tab.png)
+![Figure 8](docs/assessment_screenshots/08-encrypted-storage-tab.png)
 
-*Figure 7. Ciphertext previews; the plaintext `DEMO-ID-*` values appear nowhere in the column.*
+*Figure 8. Ciphertext previews; the plaintext `DEMO-ID-*` values appear nowhere in the column.*
 
 **Containment.** `security_incidents` holds `BRUTE_FORCE_AUTH_FAILURE` and `DESTRUCTIVE_DDL_ATTEMPT` rows with `action_taken = ROLE_LOCKED_AND_SESSIONS_TERMINATED`, while `alerts.jsonl` carries matching `CRITICAL` records: the ledger proves the database acted, the alert file proves the monitor decided.
 
-![Figure 8](docs/assessment_screenshots/10-sentinel-alerts-panel.png)
+![Figure 9](docs/assessment_screenshots/10-sentinel-alerts-panel.png)
 
-*Figure 8. The alert panel after a run, each event with a resolved role and action.*
+*Figure 9. The alert panel after a run, each event with a resolved role and action.*
 
 **Backup and restore.** `encrypted_backup.sh` produced `backups/medvault_<timestamp>.sql.enc`, verified a `.sha256` manifest (`OK`), decrypted into `medvault_restore_test`, and reported `restored_patient_rows = 6` with `encrypted_gov_ids = 6` — the ciphertext survived the round trip.
 
 ### 6.4 What failed and how it was fixed
 
-**Plaintext was still accepted.** The first `pg_hba.conf` had a generic `host all all 0.0.0.0/0 scram-sha-256` line above the `hostnossl` rejects. Because the file is first-match-wins [4], an `sslmode=disable` client matched the generic rule and authenticated, so attack 1 read VULNERABLE on the hardened instance. Removing the generic rule and placing both rejects first fixed it; the client now fails before the password is transmitted, and the sentinel logs `PLAINTEXT_CONNECTION_REJECTED` (`28000`).
+**Plaintext was still accepted.** The first `pg_hba.conf` had a generic `host all all 0.0.0.0/0 scram-sha-256` line above the `hostnossl` rejects. Because the file is first-match-wins [4], an `sslmode=disable` client matched it and authenticated, so attack 1 read VULNERABLE. Removing the generic rule and placing both rejects first fixed it; the client now fails before the password is transmitted, and the sentinel logs `PLAINTEXT_CONNECTION_REJECTED` (`28000`).
 
-**The sentinel could not read the audit volume.** The hardened container writes CSV logs as `postgres` with mode `0600` while the sentinel runs unprivileged, so reads failed and `alerts.jsonl` was never created — detection appeared to work while producing no evidence. Widening `log_directory` to `0777` was the quick fix: honest, but wrong in principle, since any container on the bridge can now forge or delete alerts. The correct fix is a shared group with `0770` and setgid, and it remains open in Section 8.
+**The sentinel could not read the audit volume.** The hardened container writes CSV logs as `postgres` with mode `0600` while the sentinel runs unprivileged, so reads failed and `alerts.jsonl` was never created — detection worked while producing no evidence. Widening `log_directory` to `0777` fixed it, but any container on the bridge can now forge or delete alerts; the correct `0770` shared-group fix remains open in Section 8.
 
-**The masking view lacked `security_barrier`.** The first version was an ordinary view, and because PostgreSQL may inline a view and push user-supplied functions below the target list, a function taking `email` as an argument could be evaluated on the unmasked column before the projection — the leaky-operator side channel [7]. The barrier forces the planner to preserve the subquery boundary; the projection was re-tested unchanged, at a small cost in plan flexibility.
+**The masking view lacked `security_barrier`.** The first version was an ordinary view, and because PostgreSQL may inline a view and push user functions below the target list, a function taking `email` as an argument could run on the unmasked column — the leaky-operator side channel [7]. The barrier preserves the subquery boundary; the projection was re-tested unchanged, at a small cost in plan flexibility.
 
-**Containment was over-privileged.** The earliest sentinel connected as `postgres` and issued `ALTER ROLE` directly, so the monitor held cluster-wide authority — worse than the attack it defended against. The fix moved the operation into one definer function owned by `postgres` and called by `sec_responder` under a pinned `search_path`. The first attempt still failed instructively: the ledger's tamper trigger checked `session_user`, which stays `sec_responder` inside a definer function, so the insert raised `Audit tampering blocked` and the lockout aborted. Checking `current_user` allowed the legitimate insert while still blocking every other role.
+**Containment was over-privileged.** The earliest sentinel connected as `postgres` and issued `ALTER ROLE` directly, holding cluster-wide authority — worse than the attack it defended against. The fix moved the operation into one definer function owned by `postgres` and called by `sec_responder` under a pinned `search_path`. The first attempt still failed instructively: the ledger trigger checked `session_user`, which stays `sec_responder` inside a definer function, so the insert raised `Audit tampering blocked`. Checking `current_user` allowed the legitimate insert while still blocking every other role.
 
-**Lockout made the demonstration non-repeatable.** Once `analyst_role` was `NOLOGIN`, a second run reported PROTECTED for attacks 3 and 4 because the account was locked, not because the control worked — a false positive in the evidence. `reset_demo_roles()`, `POST /api/reset-demo` and a sentinel reset signal restore `LOGIN` and clear the in-memory caches, so each recorded run starts from an identical state.
+**Lockout made the demonstration non-repeatable.** Once `analyst_role` was `NOLOGIN`, a second run reported PROTECTED for attacks 3 and 4 because the account was locked, not because the control worked — a false positive. `reset_demo_roles()`, `POST /api/reset-demo` and a sentinel reset signal restore `LOGIN` and clear the caches, so every recorded run starts identically.
 
-**The console raced the database start-up.** Without health gating it started before the hardened instance had run its init scripts and rewritten `pg_hba.conf`; `/api/health` reported OFFLINE and the first suite raised a 500. `depends_on` with `condition: service_healthy` and per-request connections removed the stale-socket failure mode.
+**The console raced the database start-up.** Without health gating it started before the hardened instance had run its init scripts and rewritten `pg_hba.conf`; `/api/health` reported OFFLINE and the suite raised a 500. `depends_on: service_healthy` and per-request connections removed the stale-socket failure.
 
 ---
 
 ## 7 Security Analysis and Recommendations
 
-The five results support a narrow claim: **controls placed in the DBMS survive compromise of the client.** Attack 2 is the clearest case — a valid statement sent by a correctly authenticated role returns an empty set because the predicate references `current_user`, and the query deliberately raises no error that would reveal the hidden rows.
+The results support a narrow claim: **controls placed in the DBMS survive compromise of the client.** Attack 2 is the clearest case — a valid statement from an authenticated role returns an empty set because the predicate references `current_user`, and the query raises no error that would reveal hidden rows.
 
-Three limitations of the mechanism itself must be stated. RLS is bound to `current_user`, so a principal able to `SET ROLE`, or a superuser, sits outside the policy — the console does this deliberately, which is why its credential is a policy bypass. The masked view runs with owner rights and so is not subject to RLS; granted to `app_tenant_a` it would expose all six rows in masked form. And masking is not anonymisation: four retained phone digits plus a full diagnosis still support re-identification.
+Three limits of the mechanism follow. RLS is bound to `current_user`, so a principal able to `SET ROLE`, or a superuser, sits outside the policy — the console does this deliberately, which is why its credential is a policy bypass. The masked view runs with owner rights and is not subject to RLS; granted to `app_tenant_a` it would expose all six rows. And masking is not anonymisation: four phone digits plus a full diagnosis still support re-identification.
 
-Attack 3 separates encryption from access control: the ciphertext protects a stolen data file or backup, but any principal with `SELECT` on the base table and the key reads the plaintext — and the key is in `01_init_hardened.sql`, the dump and therefore the backup.
+Attack 3 separates encryption from access control: the ciphertext protects a stolen file or backup, but anyone with `SELECT` and the key reads the plaintext — and the key is in the SQL fixture, the dump and the backup.
 
 The tampering, denial-of-service and elevation rows of Section 4.3 are only partly mitigated: the ledger resists `UPDATE` and `DELETE` from non-superusers but not from `postgres`, the audit volume is world-writable, and a stolen `sec_responder` password is itself a denial-of-service primitive.
 
@@ -328,15 +330,15 @@ Recommendations, by risk reduced against effort:
 
 ## 8 Limitations and Future Work
 
-**(a) Secrets are externalised, but this is still a lab.** Demo passwords were removed from `docker-compose.yml`, the dashboard and the sentinel; they are now supplied through a git-ignored `.env` and documented in `.env.example`. That is hygiene, not secret management: the synthetic role passwords still exist in the SQL fixture and CLI simulator, and there is no rotation, per-environment separation or KMS. Production needs credentials issued outside the repository and rotated on a schedule.
+**(a) Secrets are externalised, but this is still a lab.** Demo passwords were removed from `docker-compose.yml`, the dashboard and the sentinel; they are now supplied through a git-ignored `.env` and documented in `.env.example`. That is hygiene, not secret management: the synthetic role passwords remain in the SQL fixture and CLI simulator, and there is no rotation, per-environment separation or KMS. Production needs credentials issued outside the repository and rotated.
 
-**(b) TLS is mandatory, but the certificate is not verified.** Both the sentinel and the console connect with `sslmode=require`, which encrypts the channel and refuses plaintext but performs no certificate validation — no CA trust, no hostname check, no `verify-full` [9]. The channel is confidential against passive interception but unauthenticated against an active man-in-the-middle on the bridge or host, and pinning a self-signed certificate regenerated at start-up would need a distribution step the lab lacks.
+**(b) TLS is mandatory, but the certificate is not verified.** Both the sentinel and the console connect with `sslmode=require`, which encrypts the channel and refuses plaintext but performs no certificate validation — no CA trust, no hostname check, no `verify-full` [9]. That is confidential against passive interception but unauthenticated against an active man-in-the-middle on the bridge, and pinning a certificate regenerated at start-up would need a distribution step the lab lacks.
 
 **(c) Ports are loopback-bound, but the console is unauthenticated.** The databases (`5433`, `5434`) and the dashboard (`8080`) now publish on `127.0.0.1` only, so nothing is reachable from the LAN or the internet. Residual risk remains on a shared host: any local user can reach the console, and the console holds superuser credentials. Production needs an authenticating proxy and per-service credentials.
 
 **(d) There is no production hardening.** One host, one bridge, self-signed certificates, no KMS or Vault, no HA, no log shipping, no off-box backup, no edge rate limiting, no WAF, no monitoring of the monitor, no image pinning or patching. Role passwords never expire, `postgres` is used interactively, and the backup operator is also the administrator.
 
-**Future work,** in order of attempt: loopback binding and an authenticated console; `verify-full` with a pinned CA; a WORM audit sink with a hash chain; tests covering write paths and `COPY`; a key-management service with rotation; and a second host so the backup and audit trail outlive the database they protect.
+**Future work,** in order of attempt: an authenticated console; `verify-full` with a pinned CA; a WORM audit sink with a hash chain; tests covering write paths and `COPY`; a key-management service with rotation; and a second host so the backup and audit trail outlive the database they protect.
 
 ---
 
@@ -454,6 +456,8 @@ PG-Shield/
 ├── docker-compose.yml           # 4 services, 2 volumes, bridge network
 ├── Makefile                     # up | down | ps | logs | test | backup | reset | clean
 ├── README.md
+├── REPORT.md                    # this report (Markdown source)
+├── REPORT.pdf                   # submission copy exported from REPORT.md
 ├── db/
 │   ├── Dockerfile.pg            # postgres:16-alpine + openssl
 │   ├── entrypoint_hardened.sh   # cert generation, ownership and permission fixes
@@ -474,35 +478,40 @@ PG-Shield/
 │   └── attack_simulator.py      # 5 checks x 2 targets, evidence_report.json
 ├── scripts/
 │   ├── encrypted_backup.sh      # pg_dump | openssl aes-256-cbc | sha256 | restore test
+│   ├── export_report.py         # REPORT.md -> REPORT.pdf (Chrome headless)
 │   └── reset_demo.sh            # POST /api/reset-demo wrapper
 └── docs/
     ├── DEMO_RUNBOOK.md          # evidence checklist and viva notes
+    ├── figures/                 # architecture diagram (Figure 1)
     └── assessment_screenshots/  # 01..10 (see Appendix C)
 ```
 
-## Appendix C — Screenshot Index
+## Appendix C — Figure Index
 
 | Figure | File | Shows | Used in |
 |---|---|---|---|
-| 1 | `05-database-status-cards.png` | Both instances ONLINE after bring-up | §5.1 |
-| 2 | `01-dashboard-overview.png` | Full console: status, masked rows, alerts | §5.6 |
-| 3 | `02-before-after-results.png` | 5/5 VULNERABLE vs 5/5 PROTECTED | §6.2 |
-| 4 | `09-five-check-results-matrix.png` | Per-test verdict matrix | §6.2 |
-| 5 | `07-tenant-a-rows.png` | Three `hospital_a` rows only | §6.3 |
-| 6 | `06-masked-analyst-view.png` | Masked analyst projection | §6.3 |
-| 7 | `08-encrypted-storage-tab.png` | Ciphertext previews | §6.3 |
-| 8 | `10-sentinel-alerts-panel.png` | Live alert panel | §6.3 |
-| 9 | `03-tenant-isolation-and-alerts.png` | Isolation tab with alert context | Appendix C |
-| 10 | `04-encrypted-storage.png` | Alternate encrypted-storage capture | Appendix C |
+| 1 | `docs/figures/architecture.png` | Four-container topology and flows F1–F8 | §4.1 |
+| 2 | `05-database-status-cards.png` | Both instances ONLINE after bring-up | §5.1 |
+| 3 | `01-dashboard-overview.png` | Full console: status, masked rows, alerts | §5.6 |
+| 4 | `02-before-after-results.png` | 5/5 VULNERABLE vs 5/5 PROTECTED | §6.2 |
+| 5 | `09-five-check-results-matrix.png` | Per-test verdict matrix | §6.2 |
+| 6 | `07-tenant-a-rows.png` | Three `hospital_a` rows only | §6.3 |
+| 7 | `06-masked-analyst-view.png` | Masked analyst projection | §6.3 |
+| 8 | `08-encrypted-storage-tab.png` | Ciphertext previews | §6.3 |
+| 9 | `10-sentinel-alerts-panel.png` | Live alert panel | §6.3 |
+| 10 | `03-tenant-isolation-and-alerts.png` | Isolation tab with alert context | Appendix C |
+| 11 | `04-encrypted-storage.png` | Alternate encrypted-storage capture | Appendix C |
 
 *All files are in `docs/assessment_screenshots/` within the project directory.*
 
-![Figure 9](docs/assessment_screenshots/03-tenant-isolation-and-alerts.png)
+![Figure 10](docs/assessment_screenshots/03-tenant-isolation-and-alerts.png)
 
-*Figure 9. Tenant-isolation tab captured with the alert panel, showing the row filter and the monitoring output in one view.*
+*Figure 10. Tenant-isolation tab captured with the alert panel, showing the row filter and the monitoring output in one view.*
 
-![Figure 10](docs/assessment_screenshots/04-encrypted-storage.png)
+![Figure 11](docs/assessment_screenshots/04-encrypted-storage.png)
 
-*Figure 10. Additional encrypted-storage capture, retained as a cross-check on Figure 7.*
+*Figure 11. Additional encrypted-storage capture, retained as a cross-check on Figure 8.*
 
-<!-- body word count: 4490. Measured with `wc -w` on everything before "## Appendix A", so Appendices A–C are excluded. Abstract = 170 words. -->
+<!-- body word count: 4,026 on the exported PDF text before Appendix A; projected 4,438 after three 150-word reflections. Appendices excluded. Abstract = 170 words. -->
+
+**Deployment link:** none. The lab is intentionally local-only (Section 2); evidence is the screenshots and test output above.
