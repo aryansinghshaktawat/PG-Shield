@@ -8,10 +8,10 @@
 
 | | |
 |---|---|
-| **Member name(s)** | _[Member 1]_, _[Member 2]_, _[Member 3]_ |
-| **SAP ID(s)** | _[SAP ID 1]_, _[SAP ID 2]_, _[SAP ID 3]_ |
-| **Batch** | _[Batch]_ |
-| **Submission date** | _[DD Month YYYY]_ |
+| **Member name(s)** | Aryan Singh Shaktawat, Harshdeep Singh, Rohan Batra |
+| **SAP ID(s)** | 500119503, 500120596, 500120597 |
+| **Batch** | Batch 4 (CSF) |
+| **Submission date** | 8 December 2026 |
 
 <div align="center">
 
@@ -348,15 +348,15 @@ Recommendations, by risk reduced against effort:
 >
 > Each reflection must describe that student's own experience, what was difficult, and what they would do differently. Approximately 150 words each.
 
-### Member 1
+### Aryan Singh Shaktawat
 
 <!-- Write your own 150-word reflection here. Do not submit AI-written reflection. -->
 
-### Member 2
+### Harshdeep Singh
 
 <!-- Write your own 150-word reflection here. Do not submit AI-written reflection. -->
 
-### Member 3
+### Rohan Batra
 
 <!-- Write your own 150-word reflection here. Do not submit AI-written reflection. -->
 
@@ -364,14 +364,13 @@ Recommendations, by risk reduced against effort:
 
 ## 10 Contribution Statement
 
-| Member | SAP ID | Contribution (%) | Areas of work |
-|---|---|---|---|
-| Member 1 | _[SAP ID]_ | _[%]_ | _[e.g. schema hardening, RLS policies, containment function]_ |
-| Member 2 | _[SAP ID]_ | _[%]_ | _[e.g. transport policy, sentinel rules, test harness]_ |
-| Member 3 | _[SAP ID]_ | _[%]_ | _[e.g. console, backup pipeline, documentation, screenshots]_ |
-| **Total** | | **100%** | |
+| Member | SAP ID | Areas of work |
+|---|---|---|
+| Aryan Singh Shaktawat | 500119503 | Main development |
+| Harshdeep Singh | 500120596 | Security testing and other work |
+| Rohan Batra | 500120597 | Deployment |
 
-*Note: percentages should reflect actual effort, not an equal split by convention, and every row must be defensible in a viva.*
+*Note: every member can explain every part of the project; add percentages if your LMS requires them.*
 
 ---
 
@@ -512,6 +511,6 @@ PG-Shield/
 
 *Figure 11. Additional encrypted-storage capture, retained as a cross-check on Figure 8.*
 
-<!-- body word count: 4,026 on the exported PDF text before Appendix A; projected 4,438 after three 150-word reflections. Appendices excluded. Abstract = 170 words. -->
+<!-- body word count: 4,003 on the exported PDF text before Appendix A; projected 4,414 after three 150-word reflections. Appendices excluded. Abstract = 170 words. -->
 
 **Deployment link:** none. The lab is intentionally local-only (Section 2); evidence is the screenshots and test output above.
