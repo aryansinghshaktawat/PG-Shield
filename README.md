@@ -27,10 +27,20 @@ Most web applications connect to a backend database using a single shared high-p
 - Docker Desktop / Docker Engine with Docker Compose v2
 - Python 3.10+ (optional, only if running the standalone CLI simulator outside Docker)
 
-### Launch the Entire Lab
+### 1. Configure Local Secrets (Required)
+Credentials are no longer hard-coded in `docker-compose.yml` or the application code. Copy the template and replace every `CHANGE_ME` value:
+```bash
+cp .env.example .env
+$EDITOR .env
+```
+`.env` is git-ignored — never commit it. The role passwords in `.env.example` mirror the synthetic fixtures in `db/01_init_hardened.sql` and `tests/attack_simulator.py`; they are public lab values, not real secrets.
+
+### 2. Launch the Entire Lab
 ```bash
 docker compose up -d --build
 ```
+
+All published ports bind to `127.0.0.1` only (insecure DB `5433`, hardened DB `5434`, dashboard `8080`), so nothing is reachable from the LAN or the public internet.
 
 Verify all 4 containers are healthy:
 ```bash
@@ -46,6 +56,9 @@ Open **`http://localhost:8080`** in your browser:
 
 ### Option B: CLI Attack Simulator & Encrypted Backup Pipeline
 ```bash
+# Load the git-ignored lab secrets into your shell first
+set -a; . ./.env; set +a
+
 # Watch DAM Sentinel alerts in Terminal 1
 docker logs -f pgshield-sentinel
 
@@ -68,7 +81,7 @@ sh scripts/encrypted_backup.sh
 pg-shield/
 ├── docker-compose.yml         # 4-service lab stack (insecure, hardened, sentinel, dashboard)
 ├── Makefile                   # One-line commands (make up, make test, make backup, make reset)
-├── .env.example               # Demo environment template (no real secrets)
+├── .env.example               # Environment template — copy to .env (git-ignored)
 ├── db/
 │   ├── Dockerfile.pg          # PostgreSQL 16 Alpine + OpenSSL
 │   ├── entrypoint_hardened.sh # Runtime TLS certificate generation & strict permissions

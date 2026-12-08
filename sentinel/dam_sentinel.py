@@ -23,7 +23,9 @@ DB_HOST = os.getenv("DB_HOST", "db-hardened")
 DB_PORT = int(os.getenv("DB_PORT", "5432"))
 DB_NAME = os.getenv("DB_NAME", "medvault")
 DB_USER = os.getenv("DB_USER", "sec_responder")
-DB_PASS = os.getenv("DB_PASS", "DemoResponderPass1!")
+DB_PASS = os.getenv("DB_PASS")
+if not DB_PASS:
+    raise RuntimeError("DB_PASS is not set. Provide it via the environment (see .env.example).")
 
 BRUTE_FORCE_THRESHOLD = int(os.getenv("BRUTE_FORCE_THRESHOLD", "3"))
 BRUTE_FORCE_WINDOW_SEC = int(os.getenv("BRUTE_FORCE_WINDOW_SEC", "30"))
