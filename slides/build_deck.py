@@ -769,12 +769,12 @@ def slide_limits(prs):
 
 def slide_reflection(prs):
     s = add_slide(prs, dark=True)
-    label(s, 0.7, 0.5, 8.0, "10 / REFLECTION", 10.5, ACCENT)
+    label(s, 0.7, 0.5, 8.0, "10 / REFLECTION & KEY LEARNINGS", 10.5, ACCENT)
     tf = textbox(s, 0.7, 0.95, 11.9, 0.8)
-    para(tf, "Reflection", size=44, color=CARD, bold=True, first=True)
+    para(tf, "Reflection and key learnings", size=40, color=CARD, bold=True, first=True)
     tf = textbox(s, 0.7, 1.96, 11.2, 0.75)
-    para(tf, "About 150 words each. Be specific: what you built, what surprised "
-             "you, what you would change next time.",
+    para(tf, "About 150 words each: what you learned, what was hard, and what "
+             "you would do differently.",
          size=15, color=LIGHT_MUTED, first=True, line=1.15)
 
     for i in range(3):
