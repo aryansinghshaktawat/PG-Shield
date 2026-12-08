@@ -18,7 +18,15 @@ INSECURE_HOST = os.getenv("INSECURE_HOST", "db-insecure")
 HARDENED_HOST = os.getenv("HARDENED_HOST", "db-hardened")
 DB_PORT = int(os.getenv("DB_PORT", "5432"))
 DB_NAME = os.getenv("DB_NAME", "medvault")
-ADMIN_PASS = os.getenv("POSTGRES_PASSWORD", "DemoAdminPass1!")
+ADMIN_PASS = os.getenv("POSTGRES_PASSWORD")
+TENANT_A_PASS = os.getenv("APP_TENANT_A_PASS")
+ANALYST_PASS = os.getenv("ANALYST_PASS")
+
+if not (ADMIN_PASS and TENANT_A_PASS and ANALYST_PASS):
+    raise RuntimeError(
+        "Missing database credentials. Set POSTGRES_PASSWORD, APP_TENANT_A_PASS and "
+        "ANALYST_PASS (copy .env.example to .env and fill in the values)."
+    )
 LOG_DIR = os.getenv("LOG_DIR", "/var/log/postgresql")
 ALERT_FILE = os.path.join(LOG_DIR, "alerts.jsonl")
 RESET_SIGNAL_FILE = os.path.join(LOG_DIR, ".sentinel_reset")
@@ -41,7 +49,7 @@ def db_connect(host: str, user: str, password: str, sslmode: str):
 
 def check_plaintext(host: str):
     try:
-        conn = db_connect(host, "app_tenant_a", "DemoAppPassA1!", "disable")
+        conn = db_connect(host, "app_tenant_a", TENANT_A_PASS, "disable")
         conn.close()
         return {"status": "VULNERABLE", "detail": "Plaintext (sslmode=disable) login succeeded"}
     except Exception as exc:
@@ -51,7 +59,7 @@ def check_plaintext(host: str):
 
 def check_cross_tenant(host: str, sslmode: str):
     try:
-        conn = db_connect(host, "app_tenant_a", "DemoAppPassA1!", sslmode)
+        conn = db_connect(host, "app_tenant_a", TENANT_A_PASS, sslmode)
         with conn.cursor() as cur:
             cur.execute("SELECT tenant_id, full_name FROM patient_records WHERE tenant_id = 'hospital_b';")
             rows = cur.fetchall()
@@ -66,7 +74,7 @@ def check_cross_tenant(host: str, sslmode: str):
 
 def check_insider_pii(host: str, sslmode: str):
     try:
-        conn = db_connect(host, "analyst_role", "DemoAnalystPass1!", sslmode)
+        conn = db_connect(host, "analyst_role", ANALYST_PASS, sslmode)
         with conn.cursor() as cur:
             try:
                 cur.execute("SELECT email, phone, gov_id FROM patient_records LIMIT 1;")
@@ -100,7 +108,7 @@ def check_bruteforce(host: str, sslmode: str):
     if host == HARDENED_HOST:
         time.sleep(2.2)
     try:
-        conn = db_connect(host, "analyst_role", "DemoAnalystPass1!", sslmode)
+        conn = db_connect(host, "analyst_role", ANALYST_PASS, sslmode)
         conn.close()
         return {"status": "VULNERABLE", "detail": "Account remained active after 4 failed logins"}
     except Exception as exc:
@@ -109,7 +117,7 @@ def check_bruteforce(host: str, sslmode: str):
 
 def check_destructive_ddl(host: str, sslmode: str):
     try:
-        conn = db_connect(host, "app_tenant_a", "DemoAppPassA1!", sslmode)
+        conn = db_connect(host, "app_tenant_a", TENANT_A_PASS, sslmode)
         conn.autocommit = True
         with conn.cursor() as cur:
             cur.execute("DROP TABLE patient_records;")

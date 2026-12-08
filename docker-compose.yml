@@ -6,9 +6,9 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-medvault}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-DemoAdminPass1!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - ./db/init_insecure.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
     healthcheck:
@@ -28,10 +28,10 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-medvault}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-DemoAdminPass1!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
       POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=trust"
     ports:
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
       - ./db/entrypoint_hardened.sh:/custom/entrypoint_hardened.sh:ro
       - ./db/01_init_hardened.sql:/docker-entrypoint-initdb.d/01_init_hardened.sql:ro
@@ -84,7 +84,7 @@ services:
       DB_HOST: db-hardened
       DB_NAME: ${POSTGRES_DB:-medvault}
       DB_USER: sec_responder
-      DB_PASS: ${RESPONDER_PASS:-DemoResponderPass1!}
+      DB_PASS: ${RESPONDER_PASS:?Set RESPONDER_PASS in .env (see .env.example)}
     volumes:
       - pg_audit_logs:/var/log/postgresql
     networks:
@@ -105,9 +105,11 @@ services:
       INSECURE_HOST: db-insecure
       HARDENED_HOST: db-hardened
       DB_NAME: ${POSTGRES_DB:-medvault}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-DemoAdminPass1!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
+      APP_TENANT_A_PASS: ${APP_TENANT_A_PASS:?Set APP_TENANT_A_PASS in .env (see .env.example)}
+      ANALYST_PASS: ${ANALYST_PASS:?Set ANALYST_PASS in .env (see .env.example)}
     ports:
-      - "${DASHBOARD_PORT:-8080}:8080"
+      - "127.0.0.1:${DASHBOARD_PORT:-8080}:8080"
     volumes:
       - pg_audit_logs:/var/log/postgresql
     networks:

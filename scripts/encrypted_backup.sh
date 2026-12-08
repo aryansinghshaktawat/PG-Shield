@@ -4,7 +4,7 @@ set -e
 mkdir -p backups
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 BACKUP_FILE="backups/medvault_${TIMESTAMP}.sql.enc"
-PASSPHRASE="${BACKUP_PASSPHRASE:-DemoBackupKeyOnly2026!}"
+PASSPHRASE="${BACKUP_PASSPHRASE:?Set BACKUP_PASSPHRASE in your environment or .env before running the backup}"
 
 # Cross-platform SHA-256 helper (macOS uses shasum, Linux uses sha256sum)
 sha256_gen() {

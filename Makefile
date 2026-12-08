@@ -19,7 +19,7 @@ test:
 	python3 tests/attack_simulator.py
 
 backup:
-	sh scripts/encrypted_backup.sh
+	set -a; . ./.env; set +a; sh scripts/encrypted_backup.sh
 
 reset:
 	sh scripts/reset_demo.sh
